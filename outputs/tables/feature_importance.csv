@@ -1,0 +1,9 @@
+Feature,Importance
+Glucose,0.268
+BMI,0.1582
+DiabetesPedigreeFunction,0.1244
+Age,0.12
+Insulin,0.0915
+BloodPressure,0.0852
+Pregnancies,0.0793
+SkinThickness,0.0733

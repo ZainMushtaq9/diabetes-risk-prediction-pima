@@ -1,0 +1,9 @@
+,Non-diabetic (0),Diabetic (1),difference
+Pregnancies,3.3,4.87,1.57
+Glucose,109.98,141.26,31.28
+BloodPressure,68.18,70.82,2.64
+SkinThickness,19.66,22.16,2.5
+Insulin,68.79,100.34,31.55
+BMI,30.3,35.14,4.84
+DiabetesPedigreeFunction,0.43,0.55,0.12
+Age,31.19,37.07,5.88

@@ -1,0 +1,6 @@
+Feature,Zeros in non-diabetic,Zeros in diabetic,Zeros total
+Glucose,3,2,5
+BloodPressure,19,16,35
+SkinThickness,139,88,227
+Insulin,236,138,374
+BMI,9,2,11

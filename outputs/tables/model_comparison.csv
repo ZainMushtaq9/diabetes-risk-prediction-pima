@@ -1,0 +1,7 @@
+Model,Accuracy,Precision,Recall,F1,ROC-AUC
+Logistic Regression,0.7078,0.6,0.5,0.5455,0.813
+Random Forest,0.7403,0.6522,0.5556,0.6,0.8168
+k-NN (k=5),0.7532,0.66,0.6111,0.6346,0.7899
+"Logistic Regression (C=10, tuned)",0.7078,0.6,0.5,0.5455,0.813
+"Random Forest (depth=10, tuned)",0.7532,0.6818,0.5556,0.6122,0.813
+"k-NN (k=15, tuned)",0.7403,0.6522,0.5556,0.6,0.8068
