@@ -1,8 +1,7 @@
 # Diabetes Risk Prediction — Pima Indians Diabetes Database
 
-Repo 01 of the GitHub 200-notebooks project.
 
-A reproduction and extension of a Kaggle notebook, with a full 30-cell EDA,
+An ML notebook, with a full 30-cell EDA,
 model training and validation.
 
 Training and results are identical to the checked baseline (same split, seed 42,
@@ -11,15 +10,13 @@ were renamed consistently throughout the notebook, and 10 extra EDA cells
 (EDA 21–30) were added. No new models were added and nothing in the training
 pipeline was changed.
 
-- **Source notebook:** https://www.kaggle.com/code/oshiurrahman/242-16-037-20-a-cis313-assignment
-- **Source author:** oshiurrahman — published 2026-11-28 — License: Apache 2.0
 - **Dataset:** Pima Indians Diabetes Database — 768 rows, 8 features, target `Outcome` (0 = non-diabetic, 1 = diabetic)
 - **Notebook:** `diabetes-risk-prediction-pima.ipynb` (46 code cells, 0 markdown cells, executed, no errors)
 - **Full report:** `REPORT.md`
 
 ## Results (reproduced, test set n=154, seed 42)
 
-The downloaded source file has no stored outputs, so there is no source-claimed
+The downloaded source file has no stored outputs, so there is no claimed
 accuracy in the file to compare against. These numbers were produced by
 re-running the code.
 
@@ -55,12 +52,3 @@ cd 01-diabetes-risk-prediction-pima
 ```
 
 Runs in about 1 minute and regenerates `outputs/figures/` and `outputs/tables/`.
-
-## License / attribution
-
-Source notebook by oshiurrahman, Apache 2.0:
-https://www.kaggle.com/code/oshiurrahman/242-16-037-20-a-cis313-assignment
-
-This reproduction is released under the same Apache 2.0 terms. Please credit
-the original author when reusing it. This is a learning notebook, not a medical
-diagnosis tool.

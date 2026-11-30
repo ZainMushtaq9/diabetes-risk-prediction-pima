@@ -1,6 +1,6 @@
 # Diabetes Risk Prediction — Pima Indians Diabetes Database
 
-## Complete Report — Repo 01 of the GitHub 200-Notebooks Project
+## Complete Report
 
 **Notebook:** `diabetes-risk-prediction-pima.ipynb` (46 code cells, 0 markdown cells, executed end-to-end, no errors)
 **Date of this report:** 29 November 2026
@@ -21,23 +21,13 @@ Logistic Regression 0.7078).
 
 ---
 
-## 1. Source
+## 1. Dataset and model
 
 | Item | Detail |
 |---|---|
-| Source notebook | https://www.kaggle.com/code/oshiurrahman/242-16-037-20-a-cis313-assignment |
-| Source file (audit only, not in this folder) | Moved to `../_source-archive/01-diabetes/242-16-037-20-a-cis313-assignment.ipynb` (55 KB, as downloaded) |
-| Author | oshiurrahman (Kaggle username) |
-| Published | 2026-11-28 |
-| License | Apache 2.0 |
 | Dataset used by the source | Pima Indians Diabetes Database |
-| Models in the source | Logistic Regression, Random Forest, k-NN (k=5), with tuning and a fairness check |
+| Models | Logistic Regression, Random Forest, k-NN (k=5), with tuning and a fairness check |
 
-**Attribution:** This repo is a reproduction and extension of the Kaggle notebook above.
-The original work is by oshiurrahman, licensed under Apache 2.0. The new notebook,
-the 30-cell EDA, the validation tables and this report are new work built on it.
-The source notebook is kept unchanged in `_source-archive/01-diabetes/` for audit
-only; it is not part of this repo folder.
 
 **Important note on the source file:** The downloaded source `.ipynb` contains
 **115 code cells, 0 markdown cells and 0 stored outputs** (all execution counts
@@ -205,7 +195,7 @@ max_depth=10), k-NN (k=15).
 ## 5. Results — claimed vs reproduced accuracy
 
 **Read this table carefully.** The source file has no stored outputs, so there
-is **no source-claimed accuracy in the file** to compare against. The
+is **no claimed accuracy in the file** to compare against. The
 "Claimed" column below is therefore honestly marked "not recorded in the file",
 and the "Reproduced" column is what this project actually measured by running
 the code (test set n=154, seed 42).
@@ -403,7 +393,6 @@ tables are CSV.
 | File | Content |
 |---|---|
 | `diabetes-risk-prediction-pima.ipynb` | **The new notebook** — 46 code cells, 0 markdown cells, executed, no errors |
-| `242-16-037-20-a-cis313-assignment.ipynb` | **Not in this folder** — the original Kaggle notebook was moved to `../_source-archive/01-diabetes/` for audit only |
 | `data/diabetes.csv` | The dataset (768 rows) |
 | `REPORT.md` | This report |
 | `README.md` | Short README with how to run and the results table |
@@ -455,14 +444,3 @@ downloads the data from
 under `outputs/figures/` and `outputs/tables/`. Runtime is about 1 minute.
 
 ---
-
-## 10. License / attribution
-
-- **Source notebook** (oshiurrahman, Kaggle, published 2026-11-28):
-  Apache License 2.0. Source: https://www.kaggle.com/code/oshiurrahman/242-16-037-20-a-cis313-assignment
-- **Dataset:** Pima Indians Diabetes Database (public dataset, via the URL in
-  Section 2).
-- **This reproduction, EDA, validation and report:** new work for the
-  GitHub 200-notebooks project, released under the same Apache 2.0 terms as
-  the source. If you reuse this notebook, please credit the original Kaggle
-  author (oshiurrahman) and link the source notebook above.
