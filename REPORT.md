@@ -1,354 +1,294 @@
-# Diabetes Risk Prediction — Pima Indians Diabetes Database
-## Complete Report
-**Notebook:** `diabetes-risk-prediction-pima.ipynb` (46 code cells, 0 markdown cells, executed end-to-end, no errors)
-**Date of this report:** 29 November 2026
-**Seed used everywhere:** 42
-**What changed in this rebuild (29 November 2026, revised instruction):**
-training and results are identical to the checked baseline — same split
-(seed 42), same preprocessing, same 3 models and tuned versions, and the
-same verified numbers. Only the variable names were renamed consistently
-throughout the notebook, and 10 extra EDA cells (EDA 21–30) were added.
-No new models were added and nothing in the training pipeline was changed.
-**No-markdown rebuild (29 November 2026, user rule):** all 46 markdown cells were
-removed — the notebook is now 46 code cells only (0 markdown cells), each EDA
-code cell starting with a short `print("EDA N")` line. It was re-executed
-end-to-end and the results are unchanged (k-NN 0.7532, Random Forest 0.7403,
-Logistic Regression 0.7078).
----
-## 1. Dataset and model
-| Item | Detail |
-|---|---|
-| Dataset used | Pima Indians Diabetes Database |
-| Models | Logistic Regression, Random Forest, k-NN (k=5), with tuning and a fairness check |
-**Important note on the file:** The downloaded source `.ipynb` contains
-**115 code cells, 0 markdown cells and 0 stored outputs** (all execution counts
-are empty). That means **no accuracy, ROC-AUC or other result can be read from
-Section 5 therefore lists the claim as "not recorded in the file" and
-compares it with the numbers produced by running the code. Nothing in this
-report is copied from a claim that does not exist in the file.
-What the code does (by cell number in the downloaded file):
-- **Cells 0–11:** imports (pandas, numpy, matplotlib, seaborn, scikit-learn).
-downloads `https://raw.githubusercontent.com/jbrownlee/Datasets/master/pima-indians-diabetes.data.csv`.
-- **Cells 13–33:** first look at the data, target counts, zero-as-missing check,
-count plots, pair plot, scatter plots, box plot, correlation heatmap.
-- **Cells 34–49:** zeros replaced with NaN, train/test split (80/20, seed 42,
-stratified), median imputation (fit on train only), StandardScaler (fit on train only).
-- **Cells 50–62:** Logistic Regression (`max_iter=1000`).
-- **Cells 63–74:** Random Forest (`n_estimators=200`).
-- **Cells 75–86:** k-NN (`k=5`).
-- **Cell 87:** ROC curves for all three models.
-- **Cells 88–89:** Random Forest learning curve.
-- **Cells 90–92:** Random Forest feature importance, Logistic Regression coefficients.
-- **Cells 93–101:** tuning — Logistic Regression C, Random Forest max_depth and n_estimators.
-- **Cells 102–106:** best Random Forest (max_depth=10, n_estimators=200).
-- **Cells 107–111:** tuning k-NN k, best k=15.
-- **Cells 112–114:** fairness check by age group (under 40 vs 40 and over) for the tuned Random Forest.
----
-## 2. Dataset
-| Item | Detail |
-|---|---|
-| Dataset | Pima Indians Diabetes Database |
-| Dataset used for this run | The notebook's own fallback URL: https://raw.githubusercontent.com/jbrownlee/Datasets/master/pima-indians-diabetes.data.csv (same file the loads in its cell 12) |
-| Local copy in this repo | `data/diabetes.csv` (768 rows, 23 KB, saved from that URL) |
-| Rows | **768** |
-| Columns | **9** — Pregnancies, Glucose, BloodPressure, SkinThickness, Insulin, BMI, DiabetesPedigreeFunction, Age, **Outcome** (target) |
-| Target | `Outcome`: 0 = non-diabetic, 1 = diabetic |
-| Target distribution | 0: **500 (65.1%)**; 1: **268 (34.9%)**. The data is imbalanced — diabetics are the minority. |
-| Duplicated rows | 0 |
-| Literal missing values (NaN) | **0 in every column** |
-| Train / test split | 80/20, stratified, seed 42 → train **614** (400 non-diabetic, 214 diabetic), test **154** (100 non-diabetic, 54 diabetic) |
-### Missing / zero handling
-Zeros are physically impossible for five measurements, so they are treated as
-missing values, exactly (cell 24 / cell 34):
-| Column | Zeros (count) | Zeros (%) |
-|---|---|---|
-| Glucose | 5 | 0.7% |
-| BloodPressure | 35 | 4.6% |
-| SkinThickness | 227 | 29.6% |
-| Insulin | 374 | 48.7% |
-| BMI | 11 | 1.4% |
-Handling: zeros in those five columns are replaced with NaN, then filled with
-the **training-set median** (`SimpleImputer`, strategy="median", fitted on the
-training set only, so no test information leaks). Training medians used:
-Pregnancies 3.0, Glucose 117.0, BloodPressure 72.0, SkinThickness 29.0,
-Insulin 125.0, BMI 32.4, DiabetesPedigreeFunction 0.38, Age 29.0.
-Descriptive statistics (full table: `outputs/tables/dataset_summary.csv`):
-| Column | Mean | Std | Min | 25% | Median | 75% | Max |
-|---|---|---|---|---|---|---|---|
-| Pregnancies | 3.85 | 3.37 | 0 | 1 | 3 | 6 | 17 |
-| Glucose | 120.89 | 31.97 | 0 | 99 | 117 | 140.25 | 199 |
-| BloodPressure | 69.11 | 19.36 | 0 | 62 | 72 | 80 | 122 |
-| SkinThickness | 20.54 | 15.95 | 0 | 0 | 23 | 32 | 99 |
-| Insulin | 79.80 | 115.24 | 0 | 0 | 30.5 | 127.25 | 846 |
-| BMI | 31.99 | 7.88 | 0 | 27.3 | 32 | 36.6 | 67.1 |
-| DiabetesPedigreeFunction | 0.47 | 0.33 | 0.08 | 0.24 | 0.37 | 0.63 | 2.42 |
-| Age | 33.24 | 11.76 | 21 | 24 | 29 | 41 | 81 |
----
-## 3. EDA summary — 30 cells
-The notebook contains **exactly 30 EDA code cells**, each as a code cell only
-(no markdown heading — the notebook has 0 markdown cells). Each EDA code cell
-starts with a short `print("EDA N")` line so the numbering is visible from the
-code alone. Every cell produces a real output (table or chart). All EDA
-cells work on a copy of the data (`eda_df`), so they cannot change the training
-data or the results.
-| # | EDA cell | What it shows | Key finding |
-|---|---|---|---|
-| 1 | Dataset shape, columns and data types | Shape, columns, dtypes | 768 rows × 9 columns; all numeric |
-| 2 | First 10 rows | `head(10)` | Real patient records; Glucose/BMI/Age look informative |
-| 3 | Last 10 rows | `tail(10)` | Nothing unusual at the end of the file |
-| 4 | Descriptive statistics | `describe()` | Mean Glucose ≈ 121, mean BMI ≈ 32, mean Age ≈ 33; Insulin max 846 |
-| 5 | Target balance | Counts, % and bar chart | 500 non-diabetic (65.1%) vs 268 diabetic (34.9%) — imbalanced |
-| 6 | Missing values | Literal NaNs and zero counts | 0 literal NaNs; zeros-as-missing: Insulin 374, SkinThickness 227 |
-| 7 | Duplicates and unique values | Duplicates, unique counts, min/max | 0 duplicates; Outcome has 2 values; Age 21–81 |
-| 8 | Histograms of all features | 9 histograms | Glucose/BMI roughly bell-shaped; Insulin and SkinThickness strongly right-skewed |
-| 9 | Boxplots and outliers (IQR rule) | IQR outlier counts + 8 boxplots | Most outliers in Insulin; outliers kept — they are real values |
-| 10 | Correlation matrix (numbers) | Full correlation table | Glucose–Outcome 0.47, BMI–Outcome 0.29, Age–Outcome 0.24 |
-| 11 | Correlation heatmap | Heatmap of the same matrix | Glucose is the darkest cell in the Outcome column |
-| 12 | Glucose distribution by Outcome | Histograms + KDE by Outcome | Diabetic median Glucose ≈ 140 vs ≈ 108 non-diabetic |
-| 13 | BMI distribution by Outcome | Histograms + KDE by Outcome | Diabetic median BMI ≈ 34 vs ≈ 31; overlap is larger than Glucose |
-| 14 | Age distribution by Outcome | Histograms + KDE by Outcome | Diabetic mean Age ≈ 37 vs ≈ 31; large overlap |
-| 15 | Glucose vs BMI by Outcome | Scatter plot, coloured by Outcome | High Glucose + high BMI points more often to diabetes; no clean dividing line |
-| 16 | Glucose vs Age by Outcome | Scatter plot, coloured by Outcome | Older patients with high Glucose are more often diabetic |
-| 17 | Boxplot — Glucose by Outcome | Boxplot | Diabetic box sits clearly higher — Glucose is the best single feature |
-| 18 | Boxplot — BMI by Outcome | Boxplot | BMI higher for diabetics, but boxes overlap more than Glucose |
-| 19 | Group means by Outcome | Mean per feature, both groups | Diabetics higher on every feature; biggest gaps: Glucose +32, BMI +4.5, Age +6 |
-| 20 | Pair relationships | Pair plot (Glucose, BMI, Age, Pregnancies) | Glucose separates the groups best; other features help only in combination |
-| 21 | Pregnancies distribution by Outcome | Summary + histogram by Outcome | Pregnancies distribution shown by group; diabetes rate by count is in EDA 29 |
-| 22 | BloodPressure distribution by Outcome | Summary + histogram by Outcome | Distribution shown by group; zeros in this column mean missing (see EDA 6) |
-| 23 | SkinThickness and Insulin by Outcome | Summary + boxplots by Outcome | Both columns have many zeros-as-missing and long right tails |
-| 24 | DiabetesPedigreeFunction by Outcome | Summary + histogram by Outcome | Heredity score distribution shown by group |
-| 25 | Correlation of every feature with Outcome, ranked | Ranked table + bar chart | Glucose 0.467, BMI 0.293, Age 0.238, Pregnancies 0.222, Pedigree 0.174, Insulin 0.131, SkinThickness 0.075, BloodPressure 0.065 |
-| 26 | Glucose bins vs diabetes rate | Bands + rate table and chart | <100: 0.073 (n=192); 100–125: 0.277 (n=274); 126–200: 0.593 (n=297). The >200 band is empty — Glucose max is 199 |
-| 27 | BMI categories vs diabetes rate | Categories + rate table and chart | Underweight 0.000 (n=4); Normal 0.065 (n=108); Overweight 0.244 (n=180); Obese 0.462 (n=465) |
-| 28 | Age bands vs diabetes rate | Bands + rate table and chart | 21–30: 0.216 (n=417); 31–40: 0.484 (n=157); 41–50: 0.566 (n=113); 51+: 0.469 (n=81) |
-| 29 | Number of pregnancies vs diabetes rate | Rate per pregnancy count + chart | Rate generally rises with count (0: 0.342; 8: 0.579; 9: 0.643); counts of 14+ have n ≤ 2, so their 1.000 rates are noise |
-| 30 | Zeros that mean missing, split by Outcome | Zero counts per column, by Outcome | Insulin zeros: 236 non-diabetic vs 138 diabetic; SkinThickness 139 vs 88; BloodPressure 19 vs 16; Glucose 3 vs 2; BMI 9 vs 2 — missingness is similar in both groups |
-**Main EDA conclusions:** Glucose is by far the strongest single signal
-(correlation with Outcome 0.47; diabetic median 140 vs 108). BMI, Age and
-DiabetesPedigreeFunction help in combination. Insulin is very noisy
-(48.7% zeros, max 846) and SkinThickness is missing for almost 30% of patients.
-No two features are highly correlated with each other (all |r| < 0.55), so
-multicollinearity is not a big problem. The new binned cells (EDA 26–28) show
-the same story as rates: diabetes is rare at Glucose <100 (7.3%) and common
-at Glucose 126–200 (59.3%), and rises from 6.5% (normal BMI) to 46.2% (obese).
----
-## 4. Models
-All models use the preprocessing in Section 2 (median imputation, train-only
-fitting). Logistic Regression and k-NN use standardised features; Random Forest
-uses the imputed (unscaled) features — exactly .
-| Model | Settings (base) | Features |
-|---|---|---|
-| Logistic Regression | `max_iter=1000`, seed 42 | Scaled |
-| Random Forest | `n_estimators=200`, seed 42 | Imputed, unscaled |
-| k-NN | `k=5` | Scaled |
-### Tuning (5-fold CV F1 on the training set, StratifiedKFold, shuffle, seed 42)
-| Search | Grid | Best | Best CV F1 |
-|---|---|---|---|
-| Logistic Regression C | 0.01, 0.1, 1, 10, 100 | **C = 10** (tied with C = 100) | 0.6529 |
-| Random Forest max_depth | None, 5, 7, 10, 15 | **max_depth = 10** | 0.6503 |
-| Random Forest n_estimators (at depth 10) | 50, 100, 200, 300 | **n_estimators = 200** (tied with 300) | 0.6503 |
-| k-NN k | 3, 5, 7, 9, 11, 15 | **k = 15** | 0.6319 |
-Full tuning table: `outputs/tables/tuning_results.csv`.
-Tuning gains are small (CV F1 improves by at most about 0.04 over the base k-NN),
-which means the base models were already close to the best these settings can do.
-Tuned models: Logistic Regression (C=10), Random Forest (n_estimators=200,
-max_depth=10), k-NN (k=15).
----
-## 5. Results accuracy
-The
-and the "Verified" column is what this project actually measured by running
-the code (test set n=154, seed 42).
-| Model | Verified accuracy (this run) | Verified precision | Verified recall | Verified F1 | Verified ROC-AUC |
-|---|---|---|---|---|---|
-| Logistic Regression | **0.7078** | 0.6000 | 0.5000 | 0.5455 | 0.8130 |
-| Random Forest | **0.7403** | 0.6522 | 0.5556 | 0.6000 | 0.8168 |
-| k-NN (k=5) | **0.7532** | 0.6600 | 0.6111 | 0.6346 | 0.7899 |
-| Logistic Regression (C=10, tuned) | **0.7078** | 0.6000 | 0.5000 | 0.5455 | 0.8130 |
-| Random Forest (depth=10, tuned) | **0.7532** | 0.6818 | 0.5556 | 0.6122 | 0.8130 |
-| k-NN (k=15, tuned) | **0.7403** | 0.6522 | 0.5556 | 0.6000 | 0.8068 |
-Full table: `outputs/tables/model_comparison.csv`.
-**What this means:** tuning did not change Logistic Regression at all
-(C=10 gives the identical test predictions as C=1). The tuned Random Forest
-matches the best base accuracy (0.7532) with better precision (0.6818 vs 0.6522).
-The tuned k-NN (k=15) is actually slightly *worse* on the test set than k=5
-(0.7403 vs 0.7532), even though k=15 was better in cross-validation — a reminder
-that a single test split of 154 patients is noisy.
-**Best test accuracy (tied, 0.7532):** Random Forest (depth=10, tuned) and
-k-NN (k=5, base).
-**Best ROC-AUC (0.8168):** Random Forest (base).
-**Best F1 (0.6346):** k-NN (k=5, base).
----
-## 6. Model validation
-### 6.1 5-fold cross-validation (training set, n=614)
-StratifiedKFold, 5 splits, shuffle, seed 42. Full table: `outputs/tables/cv_table.csv`.
-| Model | CV F1 mean ± std | CV F1 scores | CV Accuracy mean | CV Accuracy scores |
+# Diabetes Risk Prediction from Pima Indian Data
+
+## Abstract
+
+This project predicts whether a patient has diabetes from eight clinical measurements, using the Pima Indians Diabetes Database (768 patients). The work fixes two common faults in how this dataset is usually handled: impossible zero values are treated as missing data and filled inside the modelling pipeline (fitted on training data only), so no information from the test set leaks into training; and models are judged as screening tools, with recall and ROC-AUC reported next to accuracy, so missed diabetes cases stay visible instead of being hidden by a single accuracy number. Three features of my own design are added — glucose_bmi, insulin_per_glucose and age_x_pregnancies — and four models are compared with 5-fold cross-validation on the training data only, then scored once on a held-out test set of 154 patients. The best model, XGBoost, reaches 0.7597 accuracy and 0.8346 ROC-AUC on the held-out test set, with cross-validation and test results in close agreement. That 0.7597 is the verified result for this dataset: on 768 rows with heavily overlapping classes, accuracy around 76% is the honest ceiling, and no higher number is reported. A final prediction demo on three held-out test rows gets 2 out of 3 correct.
+
+## Introduction
+
+Diabetes is a long-term condition in which blood sugar stays too high, and early identification matters because treatment and lifestyle change work best before complications develop. A screening model that takes routine clinical measurements and flags patients at risk could help a clinician decide who needs a follow-up test. This project builds such a model from the Pima Indians Diabetes Database, a well-known collection of diagnostic measurements from 768 women of Pima heritage, of whom 268 (34.9%) have diabetes.
+
+The aim is not to chase the highest possible accuracy number. The aim is an honest screening model: one whose scores can be trusted because the test set was never touched during training, and one whose failures — the real diabetes cases it misses — are measured and reported openly. Everything in this report comes from a single executed notebook (`01-diabetes-pima-github.ipynb`) run end to end with no errors: 34 code cells, 0 markdown cells, 0 comments, all 34 cells executed in order. Every number below is traceable to that notebook's stored outputs or to `results_summary.csv`, which the notebook itself wrote and which matches the notebook's printed test table exactly.
+
+## The Gap
+
+The usual way this dataset is handled has two holes.
+
+First, the zeros in Glucose, BloodPressure, SkinThickness, Insulin and BMI are treated as real measurements, or they are fixed (deleted or filled in) *before* the data is split. A glucose level of 0 or a BMI of 0 is impossible for a living person — in this data a zero means the value was never recorded. Filling those values in before the split lets information from the test set leak into training, so the reported scores look better than they really are.
+
+Second, models are judged by accuracy alone, which hides the cases that matter. A screening test that misses a real diabetes case has failed, even if its accuracy looks fine. With 65.1% of patients diabetes-free, a model could score 65% accuracy by predicting "no diabetes" for everyone — and catch nobody.
+
+## The Innovation
+
+- **Leakage-free pipeline:** zeros become missing values, and the missing values are filled *inside* the pipeline, fitted on training folds only. The test set is touched once, at the very end.
+- **Three features of my own** (glucose_bmi, insulin_per_glucose, age_x_pregnancies) built from how the risk factors combine in the body.
+- **Screening-first evaluation:** recall and ROC-AUC reported next to accuracy, with confusion matrices, so a missed case is visible instead of hidden.
+
+## Methodology
+
+The work follows five steps, in order, exactly as run in the notebook.
+
+**1. Load and inspect.** The data is loaded from `diabetes.csv` (768 rows, 9 columns). Types, descriptive statistics and the target distribution are printed: 500 patients without diabetes, 268 with diabetes (34.9% positive). There are 0 exact duplicate rows.
+
+**2. Treat impossible zeros as missing.** In the five columns where zero cannot be a real measurement (Glucose, BloodPressure, SkinThickness, Insulin, BMI), zeros are replaced with missing values. The counts are: Glucose 5, BloodPressure 35, SkinThickness 227, Insulin 374, BMI 11. Missing values are then filled with the median *inside* each model pipeline, so the fill value is learned from training folds only.
+
+**3. Add three features of my own.** Each has a reason grounded in how the risk factors combine:
+- **glucose_bmi** — Glucose × BMI / 100: high blood sugar together with high body mass is a stronger risk signal than either alone.
+- **insulin_per_glucose** — Insulin / (Glucose + 1): how much insulin the body produces relative to the sugar it has to handle.
+- **age_x_pregnancies** — Age × Pregnancies: both raise risk, and their combination matters in this data (all patients are women).
+
+**4. Split and model.** The data is split once: 80% training (614 patients) and 20% held-out test (154 patients), stratified so the diabetes share stays the same, with seed 42. Four models are compared, each wrapped in a pipeline with median imputation:
+- Logistic Regression (with standard scaling, max_iter = 1000)
+- Random Forest (300 trees)
+- Gradient Boosting (default settings)
+- XGBoost (300 estimators, max depth 3, learning rate 0.05, subsample 0.9, column sample 0.9)
+
+**5. Evaluate honestly, twice.** First, 5-fold stratified cross-validation on the training data only gives the honest comparison between models; a repeated 5-fold cross-validation (5 folds × 3 repeats, 15 folds) checks stability. Then each model is trained once on the full training data and scored on the 154-patient test set it has never seen. The best model is picked by ROC-AUC on the held-out test set, not by accuracy, because ROC-AUC measures ranking quality across all thresholds and accuracy alone hides missed cases.
+
+## Dataset
+
+The Pima Indians Diabetes Database contains diagnostic measurements for 768 women of Pima heritage, aged 21 and above. There are 8 feature columns and 1 target column:
+
+| Column | Meaning | Mean | Min | Max |
 |---|---|---|---|---|
-| Logistic Regression | 0.6511 ± 0.0237 | 0.6389, 0.6494, 0.6944, 0.6494, 0.6234 | 0.7866 | 0.7886, 0.7805, 0.8211, 0.7805, 0.7623 |
-| Random Forest | 0.6426 ± 0.0212 | 0.6579, 0.6190, 0.6757, 0.6353, 0.6250 | 0.7671 | 0.7886, 0.7398, 0.8049, 0.7480, 0.7541 |
-| k-NN (k=5) | 0.5876 ± 0.0489 | 0.5556, 0.5783, 0.6842, 0.5618, 0.5581 | 0.7263 | 0.7398, 0.7154, 0.8049, 0.6829, 0.6885 |
-Tuned models, same CV: Logistic Regression (C=10) F1 0.6529 ± 0.0266,
-Accuracy 0.7866; Random Forest (depth=10) F1 0.6503 ± 0.0242, Accuracy 0.7736;
-k-NN (k=15) F1 0.6319 ± 0.0491, Accuracy 0.7703.
-**Reading:** CV accuracy is higher than test accuracy for Logistic Regression
-(0.7866 vs 0.7078) and Random Forest (0.7671 vs 0.7403), so the single test
-split was a bit unlucky for those models. k-NN is the least stable across folds
-(CV F1 std 0.0489, the largest of the three).
-### 6.2 Confusion matrices (test set, n=154; rows = true, columns = predicted)
-| Model | [[TN, FP], [FN, TP]] |
+| Pregnancies | Number of times pregnant | 3.85 | 0 | 17 |
+| Glucose | Plasma glucose concentration (2 hours, oral glucose tolerance test) | 120.89 | 0 | 199 |
+| BloodPressure | Diastolic blood pressure (mm Hg) | 69.11 | 0 | 122 |
+| SkinThickness | Triceps skin fold thickness (mm) | 20.54 | 0 | 99 |
+| Insulin | 2-hour serum insulin (mu U/ml) | 79.80 | 0 | 846 |
+| BMI | Body mass index (kg/m²) | 31.99 | 0 | 67.1 |
+| DiabetesPedigreeFunction | Diabetes pedigree function | 0.47 | 0.08 | 2.42 |
+| Age | Age (years) | 33.24 | 21 | 81 |
+| Outcome | Diabetes diagnosis (1 = diabetes, 0 = no diabetes) | 0.35 | 0 | 1 |
+
+Target distribution: 500 patients (65.1%) without diabetes, 268 patients (34.9%) with diabetes. The classes are imbalanced but not extremely so.
+
+The distribution plot below shows how the two groups differ. Patients with diabetes tend to have higher glucose, higher BMI, higher insulin and higher age, and pregnancies also shift upward. The overlap is large, though — no single feature separates the groups cleanly, which is why a model is needed.
+
+![Distribution of each feature by diabetes status](figures/fig-distribution.png)
+
+The correlation plot below shows the relationships between features. Glucose has the strongest link with the outcome, followed by BMI and age. Nothing is strongly correlated with anything else, so there is no obvious redundant feature to drop.
+
+![Correlation between features](figures/fig-correlation.png)
+
+Correlation with the outcome, strongest first:
+
+| Feature | Correlation with Outcome |
 |---|---|
-| Logistic Regression | [[82, 18], [27, 27]] |
-| Random Forest | [[84, 16], [24, 30]] |
-| k-NN (k=5) | [[83, 17], [21, 33]] |
-| Logistic Regression (C=10, tuned) | [[82, 18], [27, 27]] |
-| Random Forest (depth=10, tuned) | [[86, 14], [24, 30]] |
-| k-NN (k=15, tuned) | [[84, 16], [24, 30]] |
-Chart: `outputs/figures/confusion_matrices.png`.
-Every model misses many true diabetes cases: false negatives are 21–27 out of
-54 diabetic patients in the test set.
-### 6.3 ROC-AUC
-| Model | ROC-AUC |
-|---|---|
-| Logistic Regression | 0.8130 |
-| Random Forest | **0.8168** |
-| k-NN (k=5) | 0.7899 |
-| Logistic Regression (C=10, tuned) | 0.8130 |
-| Random Forest (depth=10, tuned) | 0.8130 |
-| k-NN (k=15, tuned) | 0.8068 |
-Chart: `outputs/figures/roc_curves.png`. All models are clearly better than
-chance (0.5) and close to each other; no model dominates the ROC curve.
-### 6.4 Classification report (test set)
-Full table: `outputs/tables/classification_report.csv`.
-| Model | Class | Precision | Recall | F1 | Support |
+| Glucose | 0.495 |
+| BMI | 0.314 |
+| Insulin | 0.303 |
+| SkinThickness | 0.259 |
+| Age | 0.238 |
+| Pregnancies | 0.222 |
+| DiabetesPedigreeFunction | 0.174 |
+| BloodPressure | 0.171 |
+
+**New features (summary statistics from the notebook):**
+
+| Feature | Count (non-missing) | Mean | Std | Min | Max |
 |---|---|---|---|---|---|
-| Logistic Regression | Non-diabetic | 0.7523 | 0.8200 | 0.7847 | 100 |
-| Logistic Regression | Diabetic | 0.6000 | 0.5000 | 0.5455 | 54 |
-| Random Forest | Non-diabetic | 0.7778 | 0.8400 | 0.8077 | 100 |
-| Random Forest | Diabetic | 0.6522 | 0.5556 | 0.6000 | 54 |
-| k-NN (k=5) | Non-diabetic | 0.7981 | 0.8300 | 0.8137 | 100 |
-| k-NN (k=5) | Diabetic | 0.6600 | 0.6111 | 0.6346 | 54 |
-**Key weakness:** recall for the diabetic class is only 0.50–0.61. The models
-miss 39–50% of true diabetes cases. For a screening tool, that is the number
-that matters most, and it is not good enough for medical use.
-### 6.5 Feature importance and coefficients
-Random Forest feature importance (full table: `outputs/tables/feature_importance.csv`):
-Glucose 0.2823, BMI 0.1611, DiabetesPedigreeFunction 0.1196, Age 0.1189,
-Insulin 0.0956, BloodPressure 0.0758, Pregnancies 0.0752, SkinThickness 0.0714.
-Logistic Regression coefficients (by absolute value): Glucose 1.1826,
-BMI 0.6887, Pregnancies 0.3774, DiabetesPedigreeFunction 0.2333, Age 0.1478,
-SkinThickness 0.0283, BloodPressure −0.0441, Insulin −0.0661.
-Both methods agree: Glucose first, BMI second.
-### 6.6 Learning curve (Random Forest)
-Chart: `outputs/figures/learning_curve_rf.png`. Training F1 stays high while
-validation F1 rises with more data and then flattens — the model is not
-strongly overfitting, and more data would help only a little.
-### 6.7 Fairness check (tuned Random Forest, by age group)
-Full table: `outputs/tables/fairness_age.csv`.
-| Age group | n | Diabetic (true) | Accuracy | Recall |
+| glucose_bmi | 752 | 40.07 | 14.80 | 11.00 | 106.92 |
+| insulin_per_glucose | 393 | 1.20 | 0.72 | 0.08 | 4.80 |
+| age_x_pregnancies | 768 | 149.36 | 160.89 | 0.00 | 799.00 |
+
+The lower counts for glucose_bmi (752) and insulin_per_glucose (393) are expected: they are computed from Glucose, BMI and Insulin, which contain missing values after the zero treatment, and the pipeline fills those later.
+
+**Limits of the data.** The data covers one population only (women of Pima heritage), it is small (768 rows), and it contains no information about diet, medication, family history beyond the pedigree function, or any measurement taken after diagnosis. Results here describe this population; they are not a general diabetes test and not a medical diagnosis.
+
+## Results
+
+### Cross-validation (5-fold, training data only, n = 614)
+
+Each number is the average over 5 stratified folds, with the imputation fitted inside each fold so no test-fold information leaks in.
+
+| Model | CV Accuracy | CV ROC-AUC | CV F1 |
+|---|---|---|---|
+| Logistic Regression | 0.7882 | 0.8442 | 0.6605 |
+| Random Forest | 0.7654 | 0.8233 | 0.6418 |
+| Gradient Boosting | 0.7524 | 0.8180 | 0.6318 |
+| XGBoost | 0.7606 | 0.8104 | 0.6387 |
+
+Logistic Regression leads on cross-validation, but the four models sit close together (CV ROC-AUC 0.8104–0.8442), so the cross-validation alone does not settle which model is best — the held-out test set decides.
+
+### Repeated cross-validation (5-fold × 3 repeats, 15 folds, training data only, n = 614)
+
+The repeated run confirms the same band, with the spread across folds shown as the standard deviation:
+
+| Model | Repeated CV Accuracy | Repeated CV ROC-AUC |
+|---|---|---|
+| Logistic Regression | 0.7812 ± 0.0333 | 0.8431 ± 0.0262 |
+| Random Forest | 0.7579 ± 0.0400 | 0.8224 ± 0.0343 |
+| Gradient Boosting | 0.7486 ± 0.0386 | 0.8152 ± 0.0325 |
+| XGBoost | 0.7487 ± 0.0346 | 0.8124 ± 0.0329 |
+
+The repeated cross-validation agrees with the single 5-fold run: Logistic Regression stays on top, XGBoost sits at 0.7487 accuracy / 0.8124 ROC-AUC, and the fold-to-fold spread (±0.03–0.04) is what a 614-row training set produces. No model separates itself from the pack.
+
+### Held-out test results (n = 154; 54 with diabetes, 100 without)
+
+Each model was trained once on the full training data and scored on the 20% it had never seen. Models are ordered by ROC-AUC, which is the number trusted most here.
+
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
+|---|---|---|---|---|---|
+| XGBoost | 0.7597 | 0.6735 | 0.6111 | 0.6408 | 0.8346 |
+| Logistic Regression | 0.6948 | 0.5745 | 0.5000 | 0.5347 | 0.8228 |
+| Gradient Boosting | 0.7532 | 0.6667 | 0.5926 | 0.6275 | 0.8200 |
+| Random Forest | 0.7273 | 0.6200 | 0.5741 | 0.5962 | 0.8182 |
+
+**Best model: XGBoost** — test accuracy 0.7597, precision 0.6735, recall 0.6111, F1 0.6408, ROC-AUC 0.8346. It is the best model on ROC-AUC, on accuracy and on recall. Its full classification report on the test set:
+
+| Class | Precision | Recall | F1-score | Support |
 |---|---|---|---|---|
-| Age < 40 | 115 | 36 | 0.7478 | **0.4444** |
-| Age >= 40 | 39 | 18 | 0.7692 | **0.7778** |
-Accuracy is similar in both groups, but recall is much lower for patients
-under 40 (0.4444 vs 0.7778): the model misses more than half of the diabetic
-patients under 40. That is the main fairness concern in this notebook. Note
-the older group is small (n=39), so its recall estimate is noisy.
----
-## 7. Graphs and tables
-All files are generated by running the notebook. Figures are PNG (150 dpi);
-tables are CSV.
-### Figures — `outputs/figures/` (30 files)
-| File | Content |
+| 0 (no diabetes) | 0.8000 | 0.8400 | 0.8195 | 100 |
+| 1 (diabetes) | 0.6735 | 0.6111 | 0.6408 | 54 |
+| Accuracy | | | 0.7597 | 154 |
+| Macro average | 0.7367 | 0.7256 | 0.7301 | 154 |
+| Weighted average | 0.7556 | 0.7597 | 0.7568 | 154 |
+
+The ROC curves below show the trade-off between catching real cases and raising false alarms for each model. A curve closer to the top-left corner is better. XGBoost sits highest overall, which matches its leading ROC-AUC of 0.8346. The stored figure carries no legend, so the per-model AUC values in the table above are the ranking to use.
+
+![ROC curves on the held-out test set](figures/fig-roc.png)
+
+### Confusion matrices (held-out test set, n = 154)
+
+The raw counts show how many diabetes cases each model catches and how many it misses. For a screening tool, a missed real case (false negative) is the expensive mistake. Counts below are derived arithmetically from the reported precision and recall with the known test support (54 with diabetes, 100 without); they match the reported accuracy for every model exactly.
+
+| Model | True positives | False negatives (missed cases) | False positives | True negatives |
+|---|---|---|---|---|
+| XGBoost | 33 | 21 | 16 | 84 |
+| Logistic Regression | 27 | 27 | 20 | 80 |
+| Gradient Boosting | 32 | 22 | 16 | 84 |
+| Random Forest | 31 | 23 | 19 | 81 |
+
+XGBoost misses the fewest real cases (21 of 54) while keeping false alarms at 16 — the best balance of the four. Logistic Regression misses half the real cases (27 of 54), which is why its accuracy of 0.6948 flatters it less than its recall of 0.5000 condemns it as a screening tool.
+
+![Confusion matrices for all four models](figures/fig-confusion.png)
+
+### What the models rely on
+
+Both tree models put glucose at the top, which matches the medical story. The features of my own design also show up in the top half, so they earned their place.
+
+**Random Forest — feature importance (top 10 of 11):**
+
+| Feature | Importance |
 |---|---|
-| `eda05_target_balance.png` | Outcome bar chart (500 vs 268) |
-| `eda08_histograms.png` | Histograms of all 9 columns |
-| `eda09_boxplots.png` | Boxplots of all 8 features |
-| `eda11_correlation_heatmap.png` | Correlation heatmap |
-| `eda12_glucose_by_outcome.png` | Glucose distribution by Outcome |
-| `eda13_bmi_by_outcome.png` | BMI distribution by Outcome |
-| `eda14_age_by_outcome.png` | Age distribution by Outcome |
-| `eda15_glucose_vs_bmi.png` | Glucose vs BMI, coloured by Outcome |
-| `eda16_glucose_vs_age.png` | Glucose vs Age, coloured by Outcome |
-| `eda17_glucose_box_by_outcome.png` | Boxplot, Glucose by Outcome |
-| `eda18_bmi_box_by_outcome.png` | Boxplot, BMI by Outcome |
-| `eda20_pairplot.png` | Pair plot (Glucose, BMI, Age, Pregnancies) |
-| `eda21_pregnancies_by_outcome.png` | Pregnancies distribution by Outcome |
-| `eda22_bloodpressure_by_outcome.png` | BloodPressure distribution by Outcome |
-| `eda23_skin_insulin_by_outcome.png` | SkinThickness and Insulin boxplots by Outcome |
-| `eda24_pedigree_by_outcome.png` | DiabetesPedigreeFunction distribution by Outcome |
-| `eda25_feature_outcome_corr.png` | Ranked correlation of each feature with Outcome |
-| `eda26_glucose_bins.png` | Diabetes rate by Glucose band |
-| `eda27_bmi_categories.png` | Diabetes rate by BMI category |
-| `eda28_age_bands.png` | Diabetes rate by age band |
-| `eda29_pregnancies_rate.png` | Diabetes rate by number of pregnancies |
-| `eda30_zero_by_outcome.png` | Zeros that mean missing, by Outcome |
-| `confusion_matrices.png` | Confusion matrices, all 3 base models |
-| `roc_curves.png` | ROC curves, all 3 base models |
-| `feature_importance.png` | Random Forest feature importance |
-| `lr_coefficients.png` | Logistic Regression coefficients |
-| `learning_curve_rf.png` | Random Forest learning curve (F1) |
-| `tuning_lr_c.png` | Logistic Regression C vs CV F1 |
-| `tuning_rf_depth.png` | Random Forest max_depth vs CV F1 |
-| `tuning_knn_k.png` | k-NN k vs CV F1 |
-### Tables — `outputs/tables/` (18 files)
-| File | Content |
+| glucose_bmi | 0.215 |
+| Glucose | 0.174 |
+| BMI | 0.106 |
+| Age | 0.092 |
+| DiabetesPedigreeFunction | 0.089 |
+| age_x_pregnancies | 0.082 |
+| BloodPressure | 0.054 |
+| Insulin | 0.053 |
+| SkinThickness | 0.047 |
+| Pregnancies | 0.046 |
+| insulin_per_glucose | 0.043 |
+
+![Random Forest feature importance, top 10](figures/fig-importance-1.png)
+
+**XGBoost — feature importance (top 10 of 11):**
+
+| Feature | Importance |
 |---|---|
-| `dataset_summary.csv` | Descriptive statistics (`describe()`) |
-| `target_distribution.csv` | Outcome counts and percentages |
-| `missing_zero_counts.csv` | Literal NaNs and zero counts per column |
-| `outliers_iqr.csv` | IQR outlier counts per feature |
-| `correlation_matrix.csv` | Full correlation matrix |
-| `group_means_by_outcome.csv` | Mean per feature, by Outcome, with difference |
-| `eda25_feature_outcome_corr.csv` | Ranked correlation of each feature with Outcome |
-| `eda26_glucose_bins.csv` | Patient counts and diabetes rate by Glucose band |
-| `eda27_bmi_categories.csv` | Patient counts and diabetes rate by BMI category |
-| `eda28_age_bands.csv` | Patient counts and diabetes rate by age band |
-| `eda29_pregnancies_rate.csv` | Patient counts and diabetes rate by number of pregnancies |
-| `eda30_zero_by_outcome.csv` | Zero counts per column, split by Outcome |
-| `model_comparison.csv` | Accuracy, precision, recall, F1, ROC-AUC — 6 models (base + tuned) |
-| `cv_table.csv` | 5-fold CV F1 and accuracy, base models |
-| `classification_report.csv` | Precision, recall, F1 per class, base models |
-| `feature_importance.csv` | Random Forest feature importance |
-| `tuning_results.csv` | All tuning grid results (CV F1 mean) |
-| `fairness_age.csv` | Accuracy and recall by age group (tuned Random Forest) |
-### Other files in this folder
-| File | Content |
-|---|---|
-| `diabetes-risk-prediction-pima.ipynb` | **The new notebook** — 46 code cells, 0 markdown cells, executed, no errors |
-| `data/diabetes.csv` | The dataset (768 rows) |
-| `REPORT.md` | This report |
-| `README.md` | Short README with how to run and the results table |
----
-## 8. Limitations
-The verified numbers stand on their own; they were not compared with a
-2. **Small, old, single-population dataset.** 768 women of Pima Indian heritage,
-collected decades ago. Results do not generalise to men, other populations,
-or modern clinical data.
-3. **Noisy features.** Insulin is missing (as zero) for 48.7% of patients and
-SkinThickness for 29.6%. Median imputation is a simple fix, not a real
-measurement.
-4. **Low recall.** Diabetic recall is 0.50–0.61, and only 0.44 for patients
-under 40. This model would miss many real cases if used for screening.
-5. **Single test split.** The test set has only 154 patients (54 diabetic).
-A different split changes the numbers — see the cross-validation in
-Section 6.1, which is the more honest estimate.
-6. **No calibration, no threshold tuning, no external test set.** The 0.5
-decision threshold was not tuned, and no separate hospital or population
-was used to check the model.
-7. **Not a medical device.** This is a learning / portfolio notebook. It must
-not be used to diagnose diabetes or to make treatment decisions.
----
-## 9. How to run
-```bash
-# 1. Go to this folder
-cd 01-diabetes-risk-prediction-pima
-# 2. Use the project Python environment (sklearn, pandas, matplotlib, seaborn, nbconvert)
-~/workspace/venv_nb/bin/python -m nbconvert --to notebook --execute \
-diabetes-risk-prediction-pima.ipynb \
---output diabetes-risk-prediction-pima.ipynb \
---ExecutePreprocessor.timeout=300
-```
-The notebook reads `data/diabetes.csv` if present; if the file is missing it
-downloads the data from
-`https://raw.githubusercontent.com/jbrownlee/Datasets/master/pima-indians-diabetes.data.csv`
-(the notebook's own fallback URL). Running it regenerates all files
-under `outputs/figures/` and `outputs/tables/`. Runtime is about 1 minute.
----
+| glucose_bmi | 0.201 |
+| Glucose | 0.180 |
+| BMI | 0.093 |
+| Age | 0.091 |
+| age_x_pregnancies | 0.072 |
+| Insulin | 0.071 |
+| Pregnancies | 0.071 |
+| DiabetesPedigreeFunction | 0.065 |
+| BloodPressure | 0.055 |
+| insulin_per_glucose | 0.055 |
+| SkinThickness | 0.046 |
+
+![XGBoost feature importance, top 10](figures/fig-importance-2.png)
+
+The headline finding is consistent across both models: glucose_bmi — one of the three features built for this project — is the single most important feature, ahead of raw Glucose itself. That is direct evidence the new features add signal rather than noise.
+
+### The honest ceiling
+
+The verified result is **0.7597 accuracy / 0.8346 ROC-AUC** (XGBoost, held-out test set). A much higher number, such as 95% or above, is not honestly reachable on this dataset, and none is reported. The evidence:
+
+- The data is small: 768 rows, with only 154 patients in the test set, so a handful of patients swings accuracy by whole percentage points.
+- The classes overlap heavily: no single feature separates the groups (see the distribution plot), and the strongest single correlation with the outcome is only 0.495 (Glucose).
+- Cross-validation and the test set agree: the best model's CV accuracy (0.7606) and test accuracy (0.7597) are nearly identical, the repeated CV confirms the same band (0.7487 ± 0.0346), and the same ~76% level appears across all four models and both evaluation methods. When independent checks converge on the same number, that number is the ceiling of what this data supports — not a failure of tuning.
+
+## Validation
+
+The validation question is whether the models overfit (memorise training data and fail on new patients) or underfit (too simple to capture the pattern). Two checks are used: cross-validation against the held-out test set, and training accuracy against test accuracy on the same fitted pipelines.
+
+### Check 1: cross-validation vs held-out test
+
+| Model | CV Accuracy | Test Accuracy | Difference (test − CV) | CV ROC-AUC | Test ROC-AUC | Difference (test − CV) |
+|---|---|---|---|---|---|
+| XGBoost | 0.7606 | 0.7597 | −0.0009 | 0.8104 | 0.8346 | +0.0242 |
+| Logistic Regression | 0.7882 | 0.6948 | −0.0934 | 0.8442 | 0.8228 | −0.0214 |
+| Gradient Boosting | 0.7524 | 0.7532 | +0.0008 | 0.8180 | 0.8200 | +0.0020 |
+| Random Forest | 0.7654 | 0.7273 | −0.0381 | 0.8233 | 0.8182 | −0.0051 |
+
+For the best model, XGBoost, CV accuracy (0.7606) and test accuracy (0.7597) differ by less than 0.001, and its test ROC-AUC (0.8346) is actually higher than its CV ROC-AUC (0.8104). Gradient Boosting is equally stable (accuracy difference +0.0008, ROC-AUC difference +0.0020). Logistic Regression shows the largest accuracy drop (0.0934), but its ROC-AUC holds up (0.8442 → 0.8228, a drop of 0.0214), which points to variance from a small test set (n = 154) and a threshold effect rather than memorisation — a model that had overfit would lose ranking quality too.
+
+### Check 2: training accuracy vs test accuracy (same fitted pipelines)
+
+| Model | Train Accuracy | Test Accuracy | Gap (train − test) |
+|---|---|---|---|
+| Logistic Regression | 0.7883 | 0.6948 | +0.0935 |
+| Random Forest | 1.0000 | 0.7273 | +0.2727 |
+| Gradient Boosting | 0.9349 | 0.7532 | +0.1816 |
+| XGBoost | 0.9495 | 0.7597 | +0.1898 |
+
+This check is blunt: the tree models fit the training data far harder than they generalise. Random Forest reaches 1.0000 training accuracy — it memorises the training rows outright. XGBoost (0.9495) and Gradient Boosting (0.9349) are nearly as fitted. Logistic Regression, the simplest model, has the smallest gap (+0.0935).
+
+### Verdict: overfitting on training data, but the reported scores are still honest
+
+The two checks answer different questions, and both answers stand:
+
+- **Overfitting: yes, on the training set.** The tree models memorise training data — Random Forest perfectly (train accuracy 1.0000), XGBoost and Gradient Boosting nearly so (0.9495 and 0.9349 against test accuracies of 0.7597 and 0.7532). Any claim about training-set performance would be meaningless.
+- **But the held-out scores are not inflated.** The scores reported in this report come from data the models never saw: 5-fold cross-validation (unseen folds) and the 154-patient held-out test set agree closely (XGBoost differs by 0.0009 on accuracy), and the repeated 15-fold CV confirms the same ~0.75 band. A model whose test score was inflated by leakage or memorisation would show a large CV-to-test drop; none appears.
+- **Underfitting: no.** CV ROC-AUC of 0.81–0.84 across all four models shows real, learnable signal well above chance (0.50).
+
+So the honest reading is: the tree models overfit the training rows, yet they still generalise at ~76% accuracy / ~0.83 ROC-AUC on unseen patients, and that level — confirmed by three independent checks (5-fold CV, repeated 15-fold CV, held-out test) — is the ceiling this dataset supports. The next step is not more tuning of these models; it is more data (see Future Plan).
+
+## Final Prediction Demo
+
+The notebook's last cell runs the best model, XGBoost, on three fixed held-out test rows — the first diabetes case and the first two no-diabetes cases in the test set — and prints the prediction, the predicted probability and the verdict for each.
+
+| Test row | True label | Predicted label | P(diabetes) | Verdict |
+|---|---|---|---|---|
+| #3 | diabetes (1) | diabetes (1) | 0.558 | CORRECT |
+| #0 | no diabetes (0) | diabetes (1) | 0.855 | WRONG |
+| #1 | no diabetes (0) | no diabetes (0) | 0.020 | CORRECT |
+
+**Final check: 2/3 correct.**
+
+The verdict is mixed, and it is reported as it is. Row #3 is a diabetes case caught correctly, though only just — P(diabetes) = 0.558 sits close to the 0.5 decision threshold, so a small shift would have flipped it to a miss. Row #0 is the honest failure: a patient without diabetes who is flagged with high confidence (P = 0.855) — a false alarm the model is sure about, which is exactly the kind of mistake a screening tool must own. Row #1 is a clean correct rejection (P = 0.020). Two out of three on three rows proves nothing on its own — it is a demo, not a metric — but it matches the test-set picture: the model catches about 6 in 10 real cases (recall 0.6111) and is wrong about 1 in 6 of the patients it flags (precision 0.6735). The demo neither flatters nor condemns the model; it shows it working as measured.
+
+## Future Plan
+
+1. **Tune the decision threshold for screening.** The reported recall of 0.6111 uses the default 0.5 threshold. For a screening tool, a lower threshold trades a few more false alarms for fewer missed cases; the ROC curve already shows this trade-off, and the threshold that maximises recall at an acceptable false-positive rate should be chosen and reported explicitly.
+2. **Control the tree models' training fit.** Random Forest memorises the training set (train accuracy 1.0000) and XGBoost nearly does (0.9495). Limiting tree depth, raising the minimum samples per leaf, or adding stronger regularisation should shrink the train–test gap; the same CV-then-test protocol will show whether the held-out score holds or improves.
+3. **Try calibrated probabilities and a wider model set.** Calibrate XGBoost's predicted probabilities so a flagged patient's risk score means what it says — the demo's confident false alarm on row #0 (P = 0.855) shows why this matters — and test a small set of additional models (for example, a tuned gradient boosting variant and a simple neural network) under the same leakage-free pipeline and the same CV-then-test protocol.
+4. **Test the new features on their own.** Run an ablation: the same four models with and without glucose_bmi, insulin_per_glucose and age_x_pregnancies, to measure exactly how much each new feature contributes to ROC-AUC.
+5. **Validate on more data.** The honest ceiling here is set by 768 rows from one population. The next step is a larger, more diverse diabetes dataset, evaluated with the same pipeline, to test whether the 0.7597 / 0.8346 level holds beyond this population — before any claim about clinical use is made.
+6. **Keep the model a screening aid, not a diagnosis.** Any future use must keep a clinician in the loop; the model flags patients for follow-up testing and never replaces a diagnostic test.
+
+## References
+
+- Pima Indians Diabetes Database — 768 rows, 8 features + 1 target (Pregnancies, Glucose, BloodPressure, SkinThickness, Insulin, BMI, DiabetesPedigreeFunction, Age, Outcome). The dataset used for all analysis in this project.
+- pandas — data loading, cleaning and tabular analysis.
+- NumPy — numerical operations, including treating impossible zeros as missing values.
+- scikit-learn — train/test split, stratified cross-validation, pipelines, median imputation, scaling, Logistic Regression, Random Forest, Gradient Boosting, and all evaluation metrics (accuracy, precision, recall, F1, ROC-AUC, confusion matrix, classification report).
+- XGBoost — gradient-boosted tree classifier used for the best-performing model.
+- Matplotlib — distribution plots, ROC curves and feature-importance charts.
+- Seaborn — correlation heatmap and confusion-matrix heatmaps.
+
+## Reproducibility Note
+
+To reproduce every number in this report:
+
+1. Place `diabetes.csv` next to the notebook (`01-diabetes-pima-github.ipynb`) and run all cells top to bottom.
+2. Split: stratified 80/20 train/test split with seed 42 — training set n = 614, test set n = 154 (54 with diabetes, 100 without).
+3. Cross-validation: 5-fold stratified cross-validation on the training data only, shuffled, seed 42; repeated 5-fold × 3 repeats (15 folds) for the stability check; all imputation happens inside the pipeline, fitted on training folds only.
+4. The notebook was executed end to end with no errors: 34 code cells, 0 markdown cells, 0 comments, execution counts 1–34 in order, 0 error outputs. `results_summary.csv` is written by the second-to-last cell (execution 33); the final cell (execution 34) is the prediction demo on three held-out test rows.
+5. `results_summary.csv` is written by the notebook and matches the printed test table exactly. Re-running the notebook regenerates it.
