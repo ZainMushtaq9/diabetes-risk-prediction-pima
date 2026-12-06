@@ -138,7 +138,7 @@ Each model was trained once on the full training data and scored on the 20% it h
 **Best model: XGBoost** — test accuracy 0.7597, precision 0.6735, recall 0.6111, F1 0.6408, ROC-AUC 0.8346. It is the best model on ROC-AUC, on accuracy and on recall. Its full classification report on the test set:
 
 | Class | Precision | Recall | F1-score | Support |
-|---|---|---|---|
+|---|---|---|---|---|
 | 0 (no diabetes) | 0.8000 | 0.8400 | 0.8195 | 100 |
 | 1 (diabetes) | 0.6735 | 0.6111 | 0.6408 | 54 |
 | Accuracy | | | 0.7597 | 154 |
@@ -154,7 +154,7 @@ The ROC curves below show the trade-off between catching real cases and raising 
 The raw counts show how many diabetes cases each model catches and how many it misses. For a screening tool, a missed real case (false negative) is the expensive mistake. Counts below are derived arithmetically from the reported precision and recall with the known test support (54 with diabetes, 100 without); they match the reported accuracy for every model exactly.
 
 | Model | True positives | False negatives (missed cases) | False positives | True negatives |
-|---|---|---|---|
+|---|---|---|---|---|
 | XGBoost | 33 | 21 | 16 | 84 |
 | Logistic Regression | 27 | 27 | 20 | 80 |
 | Gradient Boosting | 32 | 22 | 16 | 84 |
@@ -221,7 +221,7 @@ The validation question is whether the models overfit (memorise training data an
 ### Check 1: cross-validation vs held-out test
 
 | Model | CV Accuracy | Test Accuracy | Difference (test − CV) | CV ROC-AUC | Test ROC-AUC | Difference (test − CV) |
-|---|---|---|---|
+|---|---|---|---|---|---|---|
 | XGBoost | 0.7606 | 0.7597 | −0.0009 | 0.8104 | 0.8346 | +0.0242 |
 | Logistic Regression | 0.7882 | 0.6948 | −0.0934 | 0.8442 | 0.8228 | −0.0214 |
 | Gradient Boosting | 0.7524 | 0.7532 | +0.0008 | 0.8180 | 0.8200 | +0.0020 |
@@ -255,7 +255,7 @@ So the honest reading is: the tree models overfit the training rows, yet they st
 The notebook's last cell runs the best model, XGBoost, on three fixed held-out test rows — the first diabetes case and the first two no-diabetes cases in the test set — and prints the prediction, the predicted probability and the verdict for each.
 
 | Test row | True label | Predicted label | P(diabetes) | Verdict |
-|---|---|---|---|
+|---|---|---|---|---|
 | #3 | diabetes (1) | diabetes (1) | 0.558 | CORRECT |
 | #0 | no diabetes (0) | diabetes (1) | 0.855 | WRONG |
 | #1 | no diabetes (0) | no diabetes (0) | 0.020 | CORRECT |
